@@ -1,0 +1,153 @@
+# CSC API V2.2 RSSP Server — Base Configuration
+# BE-004: TLS 1.2+ mandatory, SSL disabled
+# BE-005: Base path /csc/v2/
+
+spring:
+  application:
+    name: csc-rssp
+
+  # BE-004: TLS configuration — HTTPS on port 8443
+  # TLS 1.2 and 1.3 only; SSLv3/TLSv1.0/TLSv1.1 disabled
+  ssl:
+    enabled-protocols:
+      - TLSv1.2
+      - TLSv1.3
+
+  # Database
+  datasource:
+    url: ${DB_URL:jdbc:mariadb://localhost:3306/csc_rssp}
+    username: ${DB_USERNAME:csc_user}
+    password: ${DB_PASSWORD:changeme}
+    driver-class-name: org.mariadb.jdbc.Driver
+    hikari:
+      connection-timeout: 30000
+      maximum-pool-size: 10
+      minimum-idle: 2
+      idle-timeout: 600000
+      max-lifetime: 1800000
+
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    show-sql: false
+    open-in-view: false
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.MariaDBDialect
+        format_sql: true
+
+  # Flyway migrations
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+    baseline-on-migrate: false
+    validate-on-migrate: true
+    out-of-order: false
+
+  # Jackson
+  jackson:
+    default-property-inclusion: non_null
+    serialization:
+      write-dates-as-timestamps: false
+    deserialization:
+      fail-on-unknown-properties: false
+
+  # Mail (OTP delivery — email only for v1)
+  mail:
+    host: ${MAIL_HOST:localhost}
+    port: ${MAIL_PORT:25}
+    username: ${MAIL_USERNAME:}
+    password: ${MAIL_PASSWORD:}
+    properties:
+      mail:
+        smtp:
+          auth: false
+          starttls:
+            enable: false
+
+server:
+  port: ${SERVER_PORT:8443}
+  ssl:
+    enabled: true
+    key-store: ${SSL_KEYSTORE_PATH:classpath:keystore/csc-rssp-dev.p12}
+    key-store-password: ${SSL_KEYSTORE_PASSWORD:changeme}
+    key-store-type: PKCS12
+    key-alias: ${SSL_KEY_ALIAS:csc-rssp}
+    # BE-004: Only TLS 1.2 and 1.3 — no SSLv3, TLSv1, TLSv1.1
+    protocol: TLS
+    enabled-protocols:
+      - TLSv1.2
+      - TLSv1.3
+    ciphers:
+      - TLS_AES_256_GCM_SHA384
+      - TLS_AES_128_GCM_SHA256
+      - TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384
+      - TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256
+      - TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384
+      - TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256
+  # BE-005: Globally set context path (base path handled via @RequestMapping in controllers)
+  servlet:
+    context-path: /
+  error:
+    include-message: never
+    include-binding-errors: never
+    include-stacktrace: never
+    include-exception: false
+
+# BE-007: springdoc OpenAPI 3.0
+springdoc:
+  api-docs:
+    path: /api-docs
+    enabled: true
+  swagger-ui:
+    path: /swagger-ui.html
+    enabled: true
+    display-request-duration: true
+    operations-sorter: alpha
+    tags-sorter: alpha
+  show-actuator: false
+
+# Actuator (health checks only — INF-007 P2)
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+      base-path: /actuator
+  endpoint:
+    health:
+      show-details: never
+
+# CSC RSSP Configuration
+csc:
+  rssp:
+    name: ${CSC_RSSP_NAME:CSC RSSP Server}
+    logo: ${CSC_RSSP_LOGO:https://example.com/logo.png}
+    region: ${CSC_RSSP_REGION:KR}
+    lang: ${CSC_RSSP_LANG:en-US}
+    description: ${CSC_RSSP_DESCRIPTION:CSC API V2.2 Remote Signing Service Provider}
+    base-url: ${CSC_RSSP_BASE_URL:https://localhost:8443}
+  oauth2:
+    issuer: ${OAUTH2_ISSUER:https://localhost:8443}
+    client-id: ${OAUTH2_CLIENT_ID:csc-client}
+    client-secret: ${OAUTH2_CLIENT_SECRET:{noop}csc-secret}
+  rate-limit:
+    enabled: true
+    requests-per-minute: 60
+  sad:
+    expiry-seconds: ${SAD_EXPIRY_SECONDS:300}
+    max-num-signatures: ${SAD_MAX_NUM_SIGNATURES:10}
+  otp:
+    expiry-seconds: ${OTP_EXPIRY_SECONDS:300}
+    length: ${OTP_LENGTH:6}
+    from-email: ${OTP_FROM_EMAIL:noreply@example.com}
+  certificate:
+    organization-name: ${CERT_ORGANIZATION_NAME:CSC RSSP}
+    country-code: ${CERT_COUNTRY_CODE:KR}
+    ca-common-name: ${CERT_CA_COMMON_NAME:CSC RSSP Root CA}
+
+logging:
+  level:
+    com.csc.rssp: INFO
+    org.springframework.security: WARN
+    org.flywaydb: INFO

@@ -1,0 +1,33 @@
+# CSC RSSP — Development/Staging Profile
+# Usage: --spring.profiles.active=dev
+# Uses Docker Compose services; secrets via environment variables
+
+spring:
+  datasource:
+    url: ${DB_URL:jdbc:mariadb://mariadb:3306/csc_rssp}
+    username: ${DB_USERNAME:csc_user}
+    password: ${DB_PASSWORD:devpass}
+
+  jpa:
+    show-sql: false
+
+  mail:
+    host: ${MAIL_HOST:mailhog}
+    port: ${MAIL_PORT:1025}
+
+server:
+  port: 8443
+  ssl:
+    key-store: ${SSL_KEYSTORE_PATH:/run/secrets/csc-rssp.p12}
+    key-store-password: ${SSL_KEYSTORE_PASSWORD}
+
+csc:
+  rssp:
+    base-url: ${CSC_RSSP_BASE_URL:https://dev.example.com}
+  otp:
+    mock-delivery: false
+
+logging:
+  level:
+    com.csc.rssp: DEBUG
+    org.springframework.security: INFO

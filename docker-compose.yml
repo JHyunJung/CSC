@@ -1,0 +1,99 @@
+# CSC API V2.2 RSSP Server — Docker Compose
+# INF-001: MariaDB + Spring Boot app environment
+# All secrets via environment variables — never hardcoded
+
+version: '3.9'
+
+services:
+  # MariaDB 11.x database
+  mariadb:
+    image: mariadb:11.4
+    container_name: csc-rssp-mariadb
+    restart: unless-stopped
+    environment:
+      MARIADB_ROOT_PASSWORD: ${MARIADB_ROOT_PASSWORD:-rootpass_change_me}
+      MARIADB_DATABASE: ${DB_NAME:-csc_rssp}
+      MARIADB_USER: ${DB_USERNAME:-csc_user}
+      MARIADB_PASSWORD: ${DB_PASSWORD:-changeme}
+    volumes:
+      - mariadb_data:/var/lib/mysql
+      - ./docker/mariadb/init:/docker-entrypoint-initdb.d:ro
+    ports:
+      - "${DB_PORT:-3306}:3306"
+    networks:
+      - csc-network
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      start_period: 10s
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Spring Boot application
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: csc-rssp-app
+    restart: unless-stopped
+    depends_on:
+      mariadb:
+        condition: service_healthy
+    environment:
+      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-dev}
+      DB_URL: jdbc:mariadb://mariadb:3306/${DB_NAME:-csc_rssp}
+      DB_USERNAME: ${DB_USERNAME:-csc_user}
+      DB_PASSWORD: ${DB_PASSWORD:-changeme}
+      SSL_KEYSTORE_PATH: /run/secrets/csc-rssp.p12
+      SSL_KEYSTORE_PASSWORD: ${SSL_KEYSTORE_PASSWORD:-changeme}
+      SSL_KEY_ALIAS: ${SSL_KEY_ALIAS:-csc-rssp}
+      OAUTH2_ISSUER: ${OAUTH2_ISSUER:-https://localhost:8443}
+      OAUTH2_CLIENT_ID: ${OAUTH2_CLIENT_ID:-csc-client}
+      CSC_RSSP_BASE_URL: ${CSC_RSSP_BASE_URL:-https://localhost:8443}
+      CSC_RSSP_NAME: ${CSC_RSSP_NAME:-CSC RSSP Server}
+      CSC_RSSP_REGION: ${CSC_RSSP_REGION:-KR}
+      CSC_RSSP_LANG: ${CSC_RSSP_LANG:-en-US}
+      MAIL_HOST: ${MAIL_HOST:-mailhog}
+      MAIL_PORT: ${MAIL_PORT:-1025}
+      JAVA_OPTS: >-
+        -server
+        -XX:+UseG1GC
+        -XX:MaxRAMPercentage=70.0
+        -Djava.security.egd=file:/dev/./urandom
+    secrets:
+      - csc-rssp.p12
+    ports:
+      - "${SERVER_PORT:-8443}:8443"
+    networks:
+      - csc-network
+    healthcheck:
+      test: ["CMD-SHELL", "curl -kf https://localhost:8443/actuator/health || exit 1"]
+      start_period: 30s
+      interval: 15s
+      timeout: 10s
+      retries: 5
+
+  # MailHog — local email capture for OTP testing
+  mailhog:
+    image: mailhog/mailhog:latest
+    container_name: csc-rssp-mailhog
+    restart: unless-stopped
+    ports:
+      - "1025:1025"   # SMTP
+      - "8025:8025"   # Web UI
+    networks:
+      - csc-network
+    profiles:
+      - dev
+
+networks:
+  csc-network:
+    driver: bridge
+
+volumes:
+  mariadb_data:
+    driver: local
+
+secrets:
+  csc-rssp.p12:
+    file: ${SSL_KEYSTORE_FILE:-./docker/secrets/csc-rssp-dev.p12}

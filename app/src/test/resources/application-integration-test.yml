@@ -1,0 +1,72 @@
+# Integration test configuration — used by Testcontainers-based tests
+# MariaDB URL/credentials are injected dynamically via @DynamicPropertySource
+
+spring:
+  main:
+    allow-bean-definition-overriding: true
+
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    database-platform: org.hibernate.dialect.MariaDBDialect
+    show-sql: false
+    open-in-view: false
+
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+    validate-on-migrate: true
+    out-of-order: false
+
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: https://localhost:8443
+
+  mail:
+    host: localhost
+    port: 1025
+    username: test
+    password: test
+
+server:
+  ssl:
+    enabled: false
+  port: 0
+
+csc:
+  rssp:
+    name: Integration Test RSSP
+    logo: https://test.example.com/logo.png
+    region: KR
+    lang: en-US
+    description: Integration Test RSSP Server
+    base-url: https://localhost:8443
+  oauth2:
+    issuer: https://localhost:8443
+    client-id: csc-client
+  rate-limit:
+    enabled: false
+    requests-per-minute: 1000
+  key-encryption:
+    key-base64: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
+  sad:
+    expiry-seconds: 300
+    max-num-signatures: 10
+  otp:
+    expiry-seconds: 300
+    length: 6
+    from-email: noreply@test.example.com
+
+springdoc:
+  swagger-ui:
+    enabled: false
+  api-docs:
+    enabled: false
+
+logging:
+  level:
+    com.csc.rssp: DEBUG
+    org.flywaydb: INFO
+    org.hibernate.SQL: DEBUG

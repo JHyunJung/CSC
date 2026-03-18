@@ -1,0 +1,36 @@
+# Gradle
+.gradle/
+build/
+*/build/
+!gradle/wrapper/gradle-wrapper.jar
+
+# IDE
+.idea/
+*.iml
+*.iws
+*.ipr
+.vscode/
+*.classpath
+*.project
+*.settings/
+out/
+
+# Secrets — NEVER commit
+.env
+*.p12
+*.jks
+*.pfx
+docker/secrets/
+!docker/secrets/.gitkeep
+
+# Spring Boot
+*.jar
+!gradle/wrapper/gradle-wrapper.jar
+
+# Logs
+*.log
+logs/
+
+# OS
+.DS_Store
+Thumbs.db

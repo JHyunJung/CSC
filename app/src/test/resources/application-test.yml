@@ -1,0 +1,54 @@
+# Test configuration — used for unit and integration tests
+# Overrides production settings with in-memory / mock equivalents
+
+spring:
+  main:
+    allow-bean-definition-overriding: true
+
+  datasource:
+    url: jdbc:h2:mem:testdb;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE
+    username: sa
+    password: ''
+    driver-class-name: org.h2.Driver
+
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+    database-platform: org.hibernate.dialect.H2Dialect
+    show-sql: false
+
+  flyway:
+    enabled: false  # Use JPA ddl-auto for tests
+
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: https://localhost:8443  # Mock, not validated in unit tests
+
+server:
+  port: 0  # Random port for tests
+  ssl:
+    enabled: false  # Disable TLS in tests
+
+csc:
+  rssp:
+    name: Test RSSP
+    logo: https://test.example.com/logo.png
+    region: KR
+    lang: en-US
+    description: Test RSSP Server
+    base-url: https://localhost:8443
+  oauth2:
+    issuer: https://localhost:8443
+    client-id: test-client
+
+springdoc:
+  swagger-ui:
+    enabled: false
+  api-docs:
+    enabled: false
+
+logging:
+  level:
+    com.csc.rssp: WARN

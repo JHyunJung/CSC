@@ -1,0 +1,60 @@
+# CSC RSSP — Production Profile
+# Usage: --spring.profiles.active=prod
+# All secrets MUST come from environment variables or secrets manager — never hardcoded
+
+spring:
+  datasource:
+    url: ${DB_URL}
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+    hikari:
+      maximum-pool-size: 20
+      minimum-idle: 5
+
+  jpa:
+    show-sql: false
+    properties:
+      hibernate:
+        format_sql: false
+
+  mail:
+    host: ${MAIL_HOST}
+    port: ${MAIL_PORT:587}
+    username: ${MAIL_USERNAME}
+    password: ${MAIL_PASSWORD}
+    properties:
+      mail:
+        smtp:
+          auth: true
+          starttls:
+            enable: true
+
+server:
+  port: ${SERVER_PORT:8443}
+  ssl:
+    key-store: ${SSL_KEYSTORE_PATH}
+    key-store-password: ${SSL_KEYSTORE_PASSWORD}
+
+csc:
+  rssp:
+    base-url: ${CSC_RSSP_BASE_URL}
+  oauth2:
+    client-id: ${OAUTH2_CLIENT_ID}
+    client-secret: ${OAUTH2_CLIENT_SECRET}
+  otp:
+    mock-delivery: false
+
+# Disable swagger UI in production
+springdoc:
+  swagger-ui:
+    enabled: false
+  api-docs:
+    enabled: false
+
+logging:
+  file:
+    name: logs/csc-rssp.log
+  level:
+    com.csc.rssp: INFO
+    org.springframework.security: WARN
+    root: WARN

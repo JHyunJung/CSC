@@ -1,0 +1,39 @@
+# CSC RSSP — Local Development Profile
+# Usage: --spring.profiles.active=local
+# Uses self-signed dev certificate; DB on localhost
+
+spring:
+  datasource:
+    url: jdbc:mariadb://localhost:3306/csc_rssp_local
+    username: csc_user
+    password: localpass
+
+  jpa:
+    show-sql: true
+
+  flyway:
+    enabled: true
+
+  # Disable mail sending in local — OTP logged to console
+  mail:
+    host: localhost
+    port: 1025  # MailHog or similar
+
+server:
+  port: 8443
+  ssl:
+    key-store: classpath:keystore/csc-rssp-dev.p12
+    key-store-password: changeme
+
+csc:
+  rssp:
+    base-url: https://localhost:8443
+  otp:
+    # In local profile, OTP is printed to log instead of emailed
+    mock-delivery: true
+
+logging:
+  level:
+    com.csc.rssp: DEBUG
+    org.springframework.security: DEBUG
+    org.hibernate.SQL: DEBUG

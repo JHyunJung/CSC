@@ -1,0 +1,9 @@
+rootProject.name = 'csc-rssp'
+
+include 'common'
+include 'auth'
+include 'credentials'
+include 'signatures'
+include 'hsm'
+include 'cert'
+include 'app'
